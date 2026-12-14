@@ -10,6 +10,7 @@ import type { ScopedModel } from '@kbn/agent-builder-server';
 import { z, lazySchema } from '@kbn/zod/v4';
 import { invokeHuntStructured } from '../common/invoke_hunt_structured';
 import { clampHuntTemplateString } from '../common/hunt_prompt_templates';
+import { MAX_HUNT_REPORT_TEXT_CHARS } from '../common/load_report_context';
 import type { SeverityLevel } from '../tier2/types';
 
 /**
@@ -24,7 +25,8 @@ export type HuntMatchVerdict = (typeof HUNT_MATCH_VERDICTS)[number];
 /** The Behavior Hunt row cap. More rows than this never reach the prompt. */
 export const HUNT_MATCH_MAX_ROWS = 25;
 const MAX_FIELD_CHARS = 1024;
-const MAX_STORY_CHARS = 8000;
+/** The same bound Behavior Hunt reads a report under, so the validator sees what the hunt saw. */
+const MAX_STORY_CHARS = MAX_HUNT_REPORT_TEXT_CHARS;
 const MAX_ESQL_CHARS = 4000;
 const MAX_REASON_CHARS = 600;
 const MAX_PROCESS_PARENTS = 20;

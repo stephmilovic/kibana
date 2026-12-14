@@ -364,3 +364,8 @@ node scripts/evals run \
 No evaluator calls the judge. The framework only requires that one is named. With
 `HUNT_MATCH_VALIDATOR_OUT` set, each variant writes its raw runs (`<variant>.json`) and its
 results table with the list of missed cases (`<variant>.md`) to that directory.
+
+`HUNT_MATCH_VALIDATOR_DATASET` points the run at a JSON file of cases in the same shape, in
+place of the built-in dataset. Cases built from real report text stay outside the repo and are
+passed in this way. The validator reads the report under the same 200,000 character bound as
+Behavior Hunt, so a case can carry a whole report.

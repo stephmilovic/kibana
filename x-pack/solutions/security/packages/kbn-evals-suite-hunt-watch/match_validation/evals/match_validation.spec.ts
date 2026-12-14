@@ -28,7 +28,17 @@ const RUNS_PER_CASE = Number(process.env.HUNT_MATCH_VALIDATOR_RUNS) || 5;
 /** Directory for the raw runs and the results table. Nothing is written when unset. */
 const OUT_DIR = process.env.HUNT_MATCH_VALIDATOR_OUT;
 
-const examples: MatchValidationExample[] = matchValidationDataset.map((example) => ({
+/**
+ * A JSON file of cases to run in place of the built-in dataset. Cases built from real
+ * report text stay outside the repo and are passed in here.
+ */
+const DATASET_FILE = process.env.HUNT_MATCH_VALIDATOR_DATASET;
+
+const dataset: MatchValidationExample[] = DATASET_FILE
+  ? JSON.parse(Fs.readFileSync(DATASET_FILE, 'utf8'))
+  : matchValidationDataset;
+
+const examples: MatchValidationExample[] = dataset.map((example) => ({
   ...example,
   // The executor forwards `metadata` to the task and the evaluators, not `id`.
   metadata: { ...example.metadata, case_id: example.id },
