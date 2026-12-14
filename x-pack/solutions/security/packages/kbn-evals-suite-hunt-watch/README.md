@@ -330,3 +330,37 @@ d=$(mktemp -d) && cp gate_checklist.yaml "$d/gate-checklist.yaml"
   pin Tier 2 execution. The golden
   hit (`aws-iam-historic-01`) does not show this and keeps its exact pins. Tighten the holdout
   row to `completed` once a few more runs hold.
+
+## Match validator experiment
+
+An offline experiment, not part of the Hunt Watch Worker suite. It asks whether a model that
+reads a report's attack story and the rows a Behavior Hunt query matched can tell attack
+activity from routine activity. Nothing in the hunt or in packaging calls the validator
+(`validateHuntMatch` in the alertzero plugin, under `server/services/watches/hunt/validation`).
+
+- `datasets/match_validation.ts`: 32 synthetic matches with a ground-truth label, 18 malicious and
+  14 benign. Most techniques appear once as routine activity and once as an attack. Three benign
+  cases copy the shape of false hits from a customer run, with every name replaced. Hard cases:
+  one attacker row among 24 routine rows, an attacker row past the row limit, rare routine
+  activity, queries that keep no process column, and two rows whose command line tries to
+  instruct the model.
+- Two variants run as two experiments. `rows_only` sends the report text, the technique, the
+  query and up to 25 rows. `rows_and_signals` adds counts a cheap query could compute: total
+  rows, distinct hosts, and process and parent pairs.
+- Each case is validated five times inside one task (`HUNT_MATCH_VALIDATOR_RUNS` changes that).
+  Every evaluator is code: Correct Verdict, Benign Escalated, Malicious Caught, Run Agreement,
+  Severity In Band, Key Row Cited, Input Tokens, Output Tokens and Latency (ms). Tokens and
+  latency are measured in the task, so the run needs no trace collector.
+- It has its own Playwright config, `match_validation/playwright.config.ts`, so the weekly
+  Hunt Watch step does not run it. It needs Kibana and an EIS connector, and no seeded data.
+
+```bash
+HUNT_MATCH_VALIDATOR_OUT=/tmp/hunt-match-validator \
+node scripts/evals run \
+  --config x-pack/solutions/security/packages/kbn-evals-suite-hunt-watch/match_validation/playwright.config.ts \
+  --model <subject connector id> --judge eis-google-gemini-3-1-pro
+```
+
+No evaluator calls the judge. The framework only requires that one is named. With
+`HUNT_MATCH_VALIDATOR_OUT` set, each variant writes its raw runs (`<variant>.json`) and its
+results table with the list of missed cases (`<variant>.md`) to that directory.
